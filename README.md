@@ -1,6 +1,6 @@
 <div align="center">
 
-# ♻️ Sistema Automatizado de Clasificación de Residuos Sólidos
+# Sistema Automatizado de Clasificación de Residuos Sólidos
 
 **Visión Artificial con MobileNetV2 + Arquitectura IoT Distribuida sobre MQTT y Docker**
 
@@ -29,7 +29,7 @@
 
 ---
 
-## 📋 Descripción General
+## Descripción General
 
 Prototipo mecatrónico e IoT de bajo costo diseñado para clasificar residuos sólidos **uno a la vez** sobre una banda transportadora en tres categorías operativas:
 
@@ -41,7 +41,7 @@ El sistema combina captura óptica cenital con iluminación difuminada, inferenc
 
 ---
 
-## 🏗️ Arquitectura del Sistema
+## Arquitectura del Sistema
 
 El prototipo adopta una topología distribuida y desacoplada de **tres nodos**:
 
@@ -79,7 +79,7 @@ Dada la salida Softmax $\mathbf{p} = [p_{\text{botella}}, p_{\text{lata}}, p_{\t
 
 ---
 
-## 🛠️ Tecnologías Utilizadas
+## Tecnologías Utilizadas
 
 | Capa | Tecnologías y Librerías | Rol en el Proyecto |
 | :--- | :--- | :--- |
@@ -91,7 +91,7 @@ Dada la salida Softmax $\mathbf{p} = [p_{\text{botella}}, p_{\text{lata}}, p_{\t
 
 ---
 
-## 🧠 Dataset y Modelo de Machine Learning
+## Dataset y Modelo de Machine Learning
 
 ### 1. Construcción del Dataset Híbrido
 El conjunto de datos combina imágenes públicas depuradas (**TrashNet** y **TACO**, filtrando marcas de agua y manteniendo un único objeto por imagen) con fotografías propias tomadas con la **ESP32-CAM** sobre la banda física bajo un protocolo progresivo de deformación:
@@ -128,7 +128,7 @@ El conjunto de datos combina imágenes públicas depuradas (**TrashNet** y **TAC
 
 ---
 
-## 📊 Dashboard Web Offline
+## Dashboard Web Offline
 
 Interfaz construida bajo el **Neutral Space Design System** (`Space Grotesk` + `Inter`, acentos en azul `#0055ff` para botellas y rojo `#e63b2e` para latas y alertas), servida en `http://localhost:8080` con librerías locales (`vendor/`) para operar sin acceso a internet:
 
@@ -145,7 +145,7 @@ Interfaz construida bajo el **Neutral Space Design System** (`Space Grotesk` + `
 
 ---
 
-## 📁 Estructura del Repositorio
+## Estructura del Repositorio
 
 ```text
 proyecto_reciclaje/
@@ -179,7 +179,7 @@ proyecto_reciclaje/
 
 ---
 
-## ⚙️ Configuración del Entorno
+## Configuración del Entorno
 
 ### 1. Prerrequisitos
 * **Python 3.12** *(Importante: TensorFlow es compatible con Python 3.10–3.13; no usar Python 3.15).*
@@ -247,24 +247,9 @@ Verifica que `reciclaje_mosquitto` y `reciclaje_dashboard` aparezcan en estado `
   * Conecta el motor DC a través del driver puente H y el servomotor SG90 con alimentación externa de **5V** compartiendo **GND común**.
   * Actualiza `PUERTO_ESP32` en `clasificador.py` (por ejemplo, `"COM11"`) con el puerto asignado a tu placa.
   * **Cierra el Monitor Serie de Arduino IDE** antes de ejecutar Python para no bloquear el puerto COM.
-
-### 7. Recomendación de `.gitignore`
-Asegúrate de no subir el entorno virtual, los archivos temporales del bróker ni datasets pesados:
-
-```gitignore
-.venv/
-venv/
-__pycache__/
-*.pyc
-.ipynb_checkpoints/
-mosquitto/data/
-mosquitto/log/
-dataset/
-```
-
 ---
 
-## 🚀 Modos de Ejecución
+## Modos de Ejecución
 
 ### Modo 1: Operación en Vivo (Hardware Completo)
 1. Conecta tu PC a la red WiFi de la ESP32-CAM (`http://192.168.4.1`).
@@ -294,7 +279,7 @@ python simulador_mqtt.py
 
 ---
 
-## 📡 Contrato de Tópicos MQTT
+## Contrato de Tópicos MQTT
 
 | Tópico | Formato | Descripción |
 | :--- | :--- | :--- |
@@ -321,7 +306,7 @@ python simulador_mqtt.py
 
 ---
 
-## 💰 Recursos y Presupuesto Estimado
+## Recursos y Presupuesto Estimado
 
 | Componente | Cant. | Unitario (USD) | Total (USD) |
 | :--- | :---: | :---: | :---: |
@@ -337,7 +322,7 @@ python simulador_mqtt.py
 
 ---
 
-## 👥 Autores
+## Autores
 
 * **Jeremías Artiga**
 * **Luis Guzmán**
