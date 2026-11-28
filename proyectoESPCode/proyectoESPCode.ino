@@ -41,7 +41,7 @@ void procesarResultado(String resultado) {
 
   if (resultado == "botella") {
     Serial.println("Accion: BOTELLA -> Servo 0° y banda adelante");
-    miServo.write(0);
+    miServo.write(45);
     delay(TIEMPO_SERVO);
 
     bandaAdelante();
@@ -53,7 +53,7 @@ void procesarResultado(String resultado) {
 
   } else if (resultado == "lata") {
     Serial.println("Accion: LATA -> Servo 180° y banda adelante");
-    miServo.write(180);
+    miServo.write(135);
     delay(TIEMPO_SERVO);
 
     bandaAdelante();
