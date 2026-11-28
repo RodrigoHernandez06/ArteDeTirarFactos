@@ -1,0 +1,17 @@
+1795891103: mosquitto version 2.1.2 starting
+1795891103: Config loaded from /mosquitto/config/mosquitto.conf.
+1795891103: Bridge support available.
+1795891103: Persistence support available.
+1795891103: TLS support available.
+1795891103: TLS-PSK support available.
+1795891103: Websockets support available.
+1795891103: Opening ipv4 listen socket on port 1883.
+1795891103: Opening ipv6 listen socket on port 1883.
+1795891103: Opening ipv4 listen socket on port 9001.
+1795891103: Opening ipv6 listen socket on port 9001.
+1795891103: mosquitto version 2.1.2 running
+1795891105: New connection from 172.18.0.1:40018 on port 9001.
+1795891105: New client connected from 172.18.0.1:40018 as dashboard_web_cd2795 (p4, c1, k60).
+1795891166: Client dashboard_web_cd2795 [172.18.0.1:40018] disconnected: connection closed by client.
+1795891174: New connection from 172.18.0.1:36546 on port 9001.
+1795891174: New client connected from 172.18.0.1:36546 as dashboard_web_d14974 (p4, c1, k60).

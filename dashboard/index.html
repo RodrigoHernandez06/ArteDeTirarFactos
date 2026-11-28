@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema de Reciclaje IoT + ML — UCA</title>
+
+  <!-- Fuentes (con respaldo automático del sistema cuando opere sin internet) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ================= ENCABEZADO ================= -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-tag">UCA · PROGRAMACIÓN DE ARTEFACTOS</span>
+        <h1>Sistema de Clasificación de Residuos</h1>
+      </div>
+
+      <div class="topbar-right">
+        <!-- Semáforo de salud de nodos -->
+        <div class="node-status-group" aria-label="Estado de nodos IoT">
+          <div class="status-pill" id="status-broker">
+            <span class="dot"></span>
+            <span>Broker</span>
+          </div>
+          <div class="status-pill" id="status-python">
+            <span class="dot"></span>
+            <span>ML Python</span>
+          </div>
+          <div class="status-pill" id="status-camara">
+            <span class="dot"></span>
+            <span>ESP32-CAM</span>
+          </div>
+          <div class="status-pill" id="status-esp32">
+            <span class="dot"></span>
+            <span>ESP32 Actuador</span>
+          </div>
+        </div>
+
+        <!-- Controles principales -->
+        <div class="header-actions">
+          <button class="btn btn-outline" id="btn-export-csv" type="button">Exportar CSV</button>
+          <button class="btn btn-primary" id="btn-reset" type="button">Reiniciar sesión</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ================= NAVEGACIÓN POR PESTAÑAS ================= -->
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="live" role="tab" aria-selected="true">
+        Operación en Vivo
+      </button>
+      <button class="tab-btn" data-tab="model" role="tab" aria-selected="false">
+        Validación del Modelo ML
+      </button>
+    </nav>
+
+    <!-- ================= PESTAÑA 1: OPERACIÓN EN VIVO ================= -->
+    <main id="tab-live" class="tab-panel active">
+      <!-- Fila 1: KPIs principales -->
+      <section class="kpi-grid">
+        <article class="card kpi-card">
+          <span class="label-sm">TOTAL PROCESADOS</span>
+          <strong class="kpi-value" id="kpi-total">0</strong>
+          <span class="kpi-meta" id="kpi-reciclaje">Tasa reciclaje: 0.0%</span>
+        </article>
+
+        <article class="card kpi-card accent-botella">
+          <span class="label-sm">BOTELLAS (PET)</span>
+          <strong class="kpi-value" id="kpi-botella">0</strong>
+          <span class="kpi-meta" id="kpi-botella-pct">0.0% · ~0 g</span>
+        </article>
+
+        <article class="card kpi-card accent-lata">
+          <span class="label-sm">LATAS (ALUMINIO)</span>
+          <strong class="kpi-value" id="kpi-lata">0</strong>
+          <span class="kpi-meta" id="kpi-lata-pct">0.0% · ~0 g</span>
+        </article>
+
+        <article class="card kpi-card accent-otros">
+          <span class="label-sm">OTROS / DESCARTADOS</span>
+          <strong class="kpi-value" id="kpi-otros">0</strong>
+          <span class="kpi-meta" id="kpi-umbral-count">Por umbral &lt;70%: 0</span>
+        </article>
+
+        <article class="card kpi-card">
+          <span class="label-sm">LATENCIA PROMEDIO</span>
+          <strong class="kpi-value" id="kpi-latencia">0 ms</strong>
+          <span class="kpi-meta" id="kpi-latencia-meta">Meta: &lt; 2000 ms</span>
+        </article>
+
+        <article class="card kpi-card">
+          <span class="label-sm">MATERIAL RECUPERADO</span>
+          <strong class="kpi-value" id="kpi-peso">0 g</strong>
+          <span class="kpi-meta">Est. 20g botella · 14g lata</span>
+        </article>
+      </section>
+
+      <!-- Fila 2: Captura en vivo + Softmax + Actuadores -->
+      <section class="live-grid">
+        <!-- Visor de última captura -->
+        <article class="card capture-card">
+          <div class="card-header">
+            <div>
+              <span class="label-sm">NODO 1 · ESP32-CAM</span>
+              <h2>Última captura</h2>
+            </div>
+            <span class="timestamp-tag" id="last-timestamp">Sin capturas</span>
+          </div>
+
+          <div class="camera-frame">
+            <img id="live-image" alt="Última captura de la banda transportadora" hidden />
+            <div class="camera-placeholder" id="camera-placeholder">
+              <span>Esperando fotograma en <code>reciclaje/imagen</code></span>
+            </div>
+          </div>
+
+          <div class="verdict-bar">
+            <div>
+              <span class="label-sm">DECISIÓN FINAL</span>
+              <div class="verdict-row">
+                <span class="verdict-badge" id="verdict-badge">—</span>
+                <span class="verdict-conf" id="verdict-conf">0.0%</span>
+              </div>
+            </div>
+            <div class="verdict-latency">
+              <span class="label-sm">ÚLTIMA LATENCIA</span>
+              <strong id="last-latency">— ms</strong>
+            </div>
+          </div>
+
+          <!-- Alerta de regla de seguridad del 70% -->
+          <div class="threshold-alert" id="threshold-alert" hidden>
+            <strong>Regla de seguridad activada (&lt; 70%):</strong>
+            <span id="threshold-alert-text"></span>
+          </div>
+        </article>
+
+        <!-- Panel Softmax y Actuadores -->
+        <div class="right-column">
+          <article class="card softmax-card">
+            <div class="card-header">
+              <div>
+                <span class="label-sm">NODO 2 · MOBILENETV2</span>
+                <h2>Probabilidades Softmax</h2>
+              </div>
+              <span class="badge-neutral">Umbral: 70%</span>
+            </div>
+
+            <div class="softmax-list">
+              <div class="softmax-item">
+                <div class="softmax-head">
+                  <span>Botella</span>
+                  <strong id="prob-botella-val">0.0%</strong>
+                </div>
+                <div class="bar-track">
+                  <div class="threshold-line" title="Umbral mínimo 70%"></div>
+                  <div class="bar-fill bar-botella" id="prob-botella-bar"></div>
+                </div>
+              </div>
+
+              <div class="softmax-item">
+                <div class="softmax-head">
+                  <span>Lata</span>
+                  <strong id="prob-lata-val">0.0%</strong>
+                </div>
+                <div class="bar-track">
+                  <div class="threshold-line" title="Umbral mínimo 70%"></div>
+                  <div class="bar-fill bar-lata" id="prob-lata-bar"></div>
+                </div>
+              </div>
+
+              <div class="softmax-item">
+                <div class="softmax-head">
+                  <span>Otros</span>
+                  <strong id="prob-otros-val">0.0%</strong>
+                </div>
+                <div class="bar-track">
+                  <div class="threshold-line" title="Umbral mínimo 70%"></div>
+                  <div class="bar-fill bar-otros" id="prob-otros-bar"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="confidence-summary">
+              <span class="label-sm">CONFIANZA PROMEDIO POR CLASE</span>
+              <div class="avg-conf-grid">
+                <div><span>Botella</span><strong id="avg-conf-botella">—</strong></div>
+                <div><span>Lata</span><strong id="avg-conf-lata">—</strong></div>
+                <div><span>Otros</span><strong id="avg-conf-otros">—</strong></div>
+              </div>
+            </div>
+          </article>
+
+          <article class="card actuator-card">
+            <div class="card-header">
+              <div>
+                <span class="label-sm">NODO 3 · ESP32 ACTUADOR</span>
+                <h2>Estado físico</h2>
+              </div>
+            </div>
+
+            <div class="actuator-grid">
+              <div class="actuator-box">
+                <span class="label-sm">SERVOMOTOR SG90</span>
+                <strong class="actuator-value" id="actuator-servo">90°</strong>
+                <div class="servo-steps">
+                  <span id="servo-0">0° Botella</span>
+                  <span id="servo-90" class="active">90° Neutro</span>
+                  <span id="servo-180">180° Lata</span>
+                </div>
+              </div>
+
+              <div class="actuator-box">
+                <span class="label-sm">BANDA TRANSPORTADORA</span>
+                <strong class="actuator-value" id="actuator-banda">Detenida</strong>
+                <span class="kpi-meta" id="actuator-action">En espera de orden</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Fila 3: Gráficas -->
+      <section class="charts-grid">
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <span class="label-sm">DISTRIBUCIÓN DE SESIÓN</span>
+              <h2>Proporción por categoría</h2>
+            </div>
+          </div>
+          <div class="chart-wrap chart-wrap-doughnut">
+            <canvas id="chart-distribution"></canvas>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <span class="label-sm">RENDIMIENTO EN TIEMPO REAL</span>
+              <h2>Latencia por clasificación (ms)</h2>
+            </div>
+            <span class="badge-alert-soft">Límite: 2000 ms</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="chart-latency"></canvas>
+          </div>
+        </article>
+      </section>
+
+      <!-- Fila 4: Tabla de historial -->
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <span class="label-sm">REGISTRO DE EVENTOS</span>
+            <h2>Historial de detecciones</h2>
+          </div>
+          <span class="kpi-meta" id="log-count">0 registros</span>
+        </div>
+
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Hora</th>
+                <th>Clase Bruta</th>
+                <th>Confianza</th>
+                <th>Decisión Final</th>
+                <th>Actuador</th>
+                <th>Latencia</th>
+              </tr>
+            </thead>
+            <tbody id="log-tbody">
+              <tr class="empty-row">
+                <td colspan="7">Aún no se han recibido detecciones desde <code>reciclaje/telemetria</code>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- ================= PESTAÑA 2: VALIDACIÓN DEL MODELO ML ================= -->
+    <main id="tab-model" class="tab-panel">
+      <section class="kpi-grid kpi-grid-4">
+        <article class="card kpi-card">
+          <span class="label-sm">PRECISIÓN GLOBAL (ACCURACY)</span>
+          <strong class="kpi-value" id="val-accuracy">95.51%</strong>
+          <span class="kpi-meta">Meta del proyecto: &ge; 90%</span>
+        </article>
+
+        <article class="card kpi-card">
+          <span class="label-sm">MACRO F1-SCORE</span>
+          <strong class="kpi-value" id="val-f1">92.57%</strong>
+          <span class="kpi-meta">MobileNetV2 (Fine-Tuning)</span>
+        </article>
+
+        <article class="card kpi-card accent-botella">
+          <span class="label-sm">RECALL BOTELLA</span>
+          <strong class="kpi-value">94.03%</strong>
+          <span class="kpi-meta">63 / 67 muestras val.</span>
+        </article>
+
+        <article class="card kpi-card accent-lata">
+          <span class="label-sm">RECALL LATA</span>
+          <strong class="kpi-value">98.99%</strong>
+          <span class="kpi-meta">98 / 99 muestras val.</span>
+        </article>
+      </section>
+
+      <section class="charts-grid">
+        <!-- Matriz de Confusión -->
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <span class="label-sm">CONJUNTO DE VALIDACIÓN (20% · 178 IMÁGENES)</span>
+              <h2>Matriz de Confusión</h2>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="confusion-table">
+              <thead>
+                <tr>
+                  <th>Real \ Predicción</th>
+                  <th>Botella</th>
+                  <th>Lata</th>
+                  <th>Otros</th>
+                  <th>Recall</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th>Botella</th>
+                  <td class="cm-hit">63</td>
+                  <td class="cm-miss">4</td>
+                  <td class="cm-zero">0</td>
+                  <td><strong>94.03%</strong></td>
+                </tr>
+                <tr>
+                  <th>Lata</th>
+                  <td class="cm-miss">1</td>
+                  <td class="cm-hit">98</td>
+                  <td class="cm-zero">0</td>
+                  <td><strong>98.99%</strong></td>
+                </tr>
+                <tr>
+                  <th>Otros</th>
+                  <td class="cm-miss">1</td>
+                  <td class="cm-miss">2</td>
+                  <td class="cm-hit">9</td>
+                  <td><strong>75.00%</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <!-- Ficha técnica del sistema -->
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <span class="label-sm">ESPECIFICACIÓN DEL PROTOTIPO</span>
+              <h2>Arquitectura y metas</h2>
+            </div>
+          </div>
+
+          <dl class="spec-list">
+            <div>
+              <dt>Modelo base</dt>
+              <dd>MobileNetV2 (Transfer Learning + Fine-Tuning últimas 20 capas)</dd>
+            </div>
+            <div>
+              <dt>Entrada / Clases</dt>
+              <dd>224 &times; 224 RGB &rarr; <code>["botella", "lata", "otros"]</code></dd>
+            </div>
+            <div>
+              <dt>Regla de seguridad</dt>
+              <dd>Confianza &lt; 70% se redirige automáticamente a <code>otros</code></dd>
+            </div>
+            <div>
+              <dt>Dataset</dt>
+              <dd>TrashNet + TACO + capturas propias (ESP32-CAM OV2640 66°)</dd>
+            </div>
+            <div>
+              <dt>Comunicación IoT</dt>
+              <dd>Mosquitto MQTT (TCP 1883 / WebSockets 9001) en Docker local</dd>
+            </div>
+            <div>
+              <dt>Integrantes</dt>
+              <dd>Jeremías Artiga · Luis Guzmán · Rodrigo Hernández</dd>
+            </div>
+          </dl>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <!-- Librerías locales (offline) -->
+  <script src="vendor/mqtt.min.js"></script>
+  <script src="vendor/chart.umd.min.js"></script>
+
+  <!-- Módulos del dashboard -->
+  <script src="js/config.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/mqtt-client.js"></script>
+</body>
+</html>
